@@ -22,27 +22,29 @@ import {
 } from "@/mocks/dashboardData";
 import { AdminStatCard } from "@/components/dashboard/DashboardCards";
 
+import type { User, DeptHeadcount, OtCostHistory, ExpenseHistory, TopCostCenter, ContractStat } from "@/types";
+
 ChartJS.register(CategoryScale, LinearScale, BarElement, PointElement, LineElement, ArcElement, Title, ChartJSTooltip, Legend);
 
-export default function AdminDashboard({ user }: { user: any }) {
+export default function AdminDashboard({ user }: { user: User }) {
   const router = useRouter(); //  ประกาศใช้งาน router
   const { currentCompanyId } = useAppStore();
   const [loading, setLoading] = useState(true);
 
   const [stats, setStats] = useState({ totalHeadcount: 0, newJoiners: 0, expiringContracts: 0 });
-  const [deptHeadcount, setDeptHeadcount] = useState<any[]>([]);
+  const [deptHeadcount, setDeptHeadcount] = useState<DeptHeadcount[]>([]);
   const [attendanceStats, setAttendanceStats] = useState({ present: 0, absent: 0, late: 0, onLeave: 0 });
   const [pendingApprovals, setPendingApprovals] = useState({ ot: 0, leave: 0, contracts: 0 });
   
   //  อัปเดต State Financial ให้มี cost ของ 2 เดือน
   const [financialStats, setFinancialStats] = useState({ totalPayroll: 0, totalOtCost: 0, costTrend: 0, otExceed: false, currentMonthCost: 0, prevMonthCost: 0 });
   
-  const [otCostHistory, setOtCostHistory] = useState<any[]>([]);
-  const [expenseHistory, setExpenseHistory] = useState<any[]>([]);
-  const [topCostCenters, setTopCostCenters] = useState<any[]>([]);
+  const [otCostHistory, setOtCostHistory] = useState<OtCostHistory[]>([]);
+  const [expenseHistory, setExpenseHistory] = useState<ExpenseHistory[]>([]);
+  const [topCostCenters, setTopCostCenters] = useState<TopCostCenter[]>([]);
   
   //  State ใหม่สำหรับ Contract Stats แบบแยกตามแผนก
-  const [contractStats, setContractStats] = useState<any[]>([]);
+  const [contractStats, setContractStats] = useState<ContractStat[]>([]);
 
   const [attendanceTimeframe, setAttendanceTimeframe] = useState("daily");
   const [leaveTimeframe, setLeaveTimeframe] = useState("monthly");
@@ -267,8 +269,8 @@ export default function AdminDashboard({ user }: { user: any }) {
           <CardHeader><CardTitle className="text-lg p-6 font-black uppercase flex items-center gap-2"> Cost by Division</CardTitle></CardHeader>
           <CardContent className="h-80 px-6 pb-6 flex items-center justify-center relative">
             <Doughnut
-              data={{ labels: ["สายงานปฏิบัติการ", "สายงานเทคโนโลยี", "สายงานการตลาด", "สายงานบริหาร", "สายงานบุคคล"], datasets: [{ data: [50, 20, 15, 10, 5], backgroundColor: ["#0ea5e9", "#6366f1", "#ec4899", "#f59e0b", "#14b8a6"], borderWidth: 0, cutout: "65%" }] }}
-              options={{ responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "right", labels: { font: { weight: "bold", size: 11 } } }, tooltip: { callbacks: { label: (c) => ` ${c.raw}% ของค่าใช้จ่าย` } } } }}
+              data={{ labels: ["สายงานปฏิบัติการ", "สายงานเทคโนโลยี", "สายงานการตลาด", "สายงานบริหาร", "สายงานบุคคล"], datasets: [{ data: [50, 20, 15, 10, 5], backgroundColor: ["#0ea5e9", "#6366f1", "#ec4899", "#f59e0b", "#14b8a6"], borderWidth: 0 }] }}
+              options={{ responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "right", labels: { font: { weight: "bold", size: 11 } } }, tooltip: { callbacks: { label: (c) => ` ${c.raw}% ของค่าใช้จ่าย` } } },cutout: "65%" }}
             />
           </CardContent>
         </Card>
@@ -294,7 +296,7 @@ export default function AdminDashboard({ user }: { user: any }) {
             <div className="h-full min-w-[400px] px-6 pb-2">
               <Line
                 data={{ labels: otCostHistory.map(d => d.month), datasets: [{ label: "OT Cost", data: otCostHistory.map(d => d.cost), borderColor: "#ef4444", borderWidth: 3, tension: 0.4, pointBackgroundColor: "#ef4444", pointBorderColor: "#ffffff", pointBorderWidth: 2, pointRadius: 4 }] }}
-                options={{ responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => ` ฿${c.raw.toLocaleString()}` } } }, scales: { x: { grid: { display: false }, border: { display: false }, ticks: { font: { size: 10, weight: "bold" } } }, y: { grid: { color: "#f1f5f9" }, border: { display: false }, ticks: { font: { size: 10, weight: "bold" }, callback: (v) => `฿${v.toLocaleString()}` } } } }}
+                options={{ responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => `฿${Number(c.raw ?? 0).toLocaleString() }` } } }, scales: { x: { grid: { display: false }, border: { display: false }, ticks: { font: { size: 10, weight: "bold" } } }, y: { grid: { color: "#f1f5f9" }, border: { display: false }, ticks: { font: { size: 10, weight: "bold" }, callback: (v) => `฿${v.toLocaleString()}` } } } }}
               />
             </div>
           </CardContent>
@@ -315,12 +317,12 @@ export default function AdminDashboard({ user }: { user: any }) {
           <CardContent className="h-96 flex flex-col grid grid-cols-3 items-center pb-2">
             <div className="relative w-full h-[85%] col-span-2 flex items-center justify-center p-4">
               <Doughnut
-                data={{ labels: displayAttendanceData.map(d => d.name), datasets: [{ data: displayAttendanceData.map(d => d.value), backgroundColor: displayAttendanceData.map((d, index) => activePieIndex === null || activePieIndex === index ? d.color : d.color + "33"), borderWidth: 0, cutout: "90%", borderRadius: 10, spacing: 3 }] }}
-                options={{ responsive: true, maintainAspectRatio: false, onClick: (event, elements) => { if (elements.length > 0) { const index = elements[0].index; setActivePieIndex(activePieIndex === index ? null : index); } else { setActivePieIndex(null); } }, plugins: { legend: { display: false }, tooltip: { padding: 12, cornerRadius: 8, callbacks: { label: (context) => ` ${context.raw.toLocaleString()} คน` } } } }}
+                data={{ labels: displayAttendanceData.map(d => d.name), datasets: [{ data: displayAttendanceData.map(d => d.value), backgroundColor: displayAttendanceData.map((d, index) => activePieIndex === null || activePieIndex === index ? d.color : d.color + "33"), borderWidth: 0,borderRadius: 10, spacing: 3 }] }}
+                options={{ cutout: "90%", responsive: true, maintainAspectRatio: false, onClick: (event, elements) => { if (elements.length > 0) { const index = elements[0].index; setActivePieIndex(activePieIndex === index ? null : index); } else { setActivePieIndex(null); } }, plugins: { legend: { display: false }, tooltip: { padding: 12, cornerRadius: 8, callbacks: { label: (context) => ` ${Number(context.raw).toLocaleString()} คน` } } } }}
               />
               <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none mt-2">
                 <span className="text-lg font-black text-slate-500 transition-colors duration-300">{activePieIndex !== null ? displayAttendanceData[activePieIndex].name : "รวมทั้งหมด"}</span>
-                <span className="text-3xl font-black mt-1 transition-colors duration-300" style={{ color: activePieIndex !== null ? displayAttendanceData[activePieIndex].color : "#0f172a" }}>{activePieIndex !== null ? displayAttendanceData[activePieIndex].value.toLocaleString() : displayAttendanceData.reduce((a, b) => a + b.value, 0).toLocaleString()}</span>
+                <span className="text-3xl font-black mt-1 transition-colors duration-300" style={{ color: activePieIndex !== null ? displayAttendanceData[activePieIndex].color : "#0f172a" }}>{activePieIndex !== null ? Number(displayAttendanceData[activePieIndex].value).toLocaleString() : Number(displayAttendanceData.reduce((a, b) => a + b.value, 0)).toLocaleString()}</span>
               </div>
             </div>
             <div className="flex flex-col gap-4 mt-2">
@@ -376,8 +378,8 @@ export default function AdminDashboard({ user }: { user: any }) {
           <CardContent className="px-6 pt-6 pb-6">
             <div className="h-[280px] w-full">
               <Bar
-                data={{ labels: displayLeaveBreakdown.map(l => l.name), datasets: [{ data: displayLeaveBreakdown.map(l => l.value), backgroundColor: displayLeaveBreakdown.map(l => l.color), borderRadius: 6, barThickness: 22 }] }}
-                options={{ indexAxis: "y", responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: (context) => ` ${context.raw.toLocaleString()} วัน` } } }, scales: { x: { grid: { display: false }, border: { display: false }, ticks: { font: { size: 10, weight: "bold" } } }, y: { grid: { display: false }, border: { display: false }, ticks: { font: { size: 11, weight: "bold" }, color: "#475569" } } } }}
+                data={{ labels: displayLeaveBreakdown.map(l => l.name), datasets: [{ data: displayLeaveBreakdown.map(l => Number(l.value)), backgroundColor: displayLeaveBreakdown.map(l => l.color), borderRadius: 6, barThickness: 22 }] }}
+                options={{ indexAxis: "y", responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: (context) => ` ${Number(context.raw).toLocaleString()} วัน` } } }, scales: { x: { grid: { display: false }, border: { display: false }, ticks: { font: { size: 10, weight: "bold" } } }, y: { grid: { display: false }, border: { display: false }, ticks: { font: { size: 11, weight: "bold" }, color: "#475569" } } } }}
               />
             </div>
           </CardContent>
@@ -435,7 +437,7 @@ export default function AdminDashboard({ user }: { user: any }) {
                   responsive: true,
                   maintainAspectRatio: false,
                   plugins: {
-                    legend: { position: "top", labels: { font: { weight: "bold", size: 12, padding: 20 } } },
+                    legend: { position: "top", labels: { font: { weight: "bold", size: 12} , padding: 20 } },
                     tooltip: { mode: 'index', intersect: false, callbacks: { label: (c) => ` ${c.dataset.label}: ${c.raw} คน` } }
                   },
                   scales: {

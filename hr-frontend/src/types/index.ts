@@ -51,6 +51,35 @@ export interface Company {
   level: 'holding' | 'company' | 'branch';
 }
 
+export interface DeptHeadcount {
+  name: string;
+  count: number;
+}
+
+export interface OtCostHistory {
+  month: string;
+  cost: number;
+}
+
+export interface ExpenseHistory {
+  month: string;
+  cost: number;
+}
+
+export interface TopCostCenter {
+  rank: number;
+  dept: string;
+  headName: string;
+  cost: number;
+  trend: string;
+}
+
+export interface ContractStat {
+  dept: string;
+  fulltime: number;
+  contract: number;
+  probation: number;
+}
 export interface Department {
   id: number;
   name: string;
